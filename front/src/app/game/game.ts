@@ -1,7 +1,8 @@
 import { Component, ElementRef, NgZone, OnDestroy, AfterViewInit, ViewChild, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import Phaser from 'phaser';
-import { gameConfig } from './game.config';
+// Jeu du bâtiment (dossier batiment/). L'ancienne configuration reste dans './game.config'.
+import { configJeu as gameConfig } from './batiment/config';
 import { ApiService } from '../services/api.service';
 import { PartieService } from '../services/partie.service';
 import { ParametresService } from '../services/parametres.service';

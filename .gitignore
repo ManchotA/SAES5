@@ -17,8 +17,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Base SQLite, créée par le back au démarrage
+# Base SQLite de sauvegarde, créée par le back au démarrage (et son journal temporaire)
 back/data/*.db
+back/data/*.db-journal
 
 # Configuration locale (ports, chemins, mots de passe…)
 .env

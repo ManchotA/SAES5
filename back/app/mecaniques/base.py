@@ -1,6 +1,7 @@
 """Classe commune à toutes les mécaniques d'énigme."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -19,12 +20,19 @@ class Mecanique(ABC):
     """Une énigme en cours dans une salle.
 
     Une instance est créée à chaque lancement d'énigme, avec les paramètres de la salle
-    (champ « parametres » de content/salles.json) et la palette de couleurs du contenu.
+    (champ « parametres » de content/salles.json), la palette de couleurs du contenu et
+    l'horloge de la partie (les tests en passent une fausse).
     """
 
-    def __init__(self, parametres: dict, couleurs: dict[str, Couleur]) -> None:
+    def __init__(
+        self,
+        parametres: dict,
+        couleurs: dict[str, Couleur],
+        horloge: Callable[[], datetime] = datetime.now,
+    ) -> None:
         self.parametres = parametres
         self.couleurs = couleurs
+        self.horloge = horloge
 
     @classmethod
     def verifier_parametres(

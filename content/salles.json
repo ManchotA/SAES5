@@ -14,7 +14,7 @@
     {
       "id": "e0_tuto",
       "etage": 0,
-      "nom": "Salle d'arrivée",
+      "nom": "Poste de sécurité",
       "mecanique": "sequence",
       "parametres": {
         "boutons": { "1": "rouge", "2": "vert", "3": "bleu" },
@@ -24,7 +24,12 @@
         {
           "id": "note_securite",
           "titre": "Note de la sécurité",
-          "texte": "Texte provisoire : explique comment utiliser le boîtier."
+          "texte": "À TOUS LES NOUVEAUX (encore).\n\nLe boîtier ouvre les portes et pilote toutes les machines du Complexe. Approchez-vous d'un terminal et appuyez sur E : les touches du boîtier s'allument. Tapez ensuite les bonnes couleurs, dans le bon ordre.\n\nSi vous vous trompez, rien ne s'affiche : recommencez, c'est tout.\n\nPour ce poste : rouge, vert, bleu. Je ne le répéterai pas.\n\n— Le chef de la sécurité"
+        },
+        {
+          "id": "registre",
+          "titre": "Registre du poste",
+          "texte": "12 mars : alerte au laboratoire du dernier étage. Fuite de produits chimiques dans la ventilation.\n\n13 mars : évacuation générale. Les plantes de la serre envahissent déjà le premier étage.\n\n14 mars : confinement du bâtiment. Ascenseurs coupés. Seul l'escalier de service mène encore au toit."
         }
       ]
     },
@@ -35,20 +40,60 @@
       "mecanique": "sequence",
       "parametres": {
         "boutons": { "1": "rouge", "2": "vert", "3": "bleu", "4": "jaune" },
-        "etapes": [["jaune", "rouge", "bleu", "vert"]]
+        "etapes": [["bleu", "jaune", "rouge", "jaune", "vert"]]
       },
-      "documents": []
+      "indices": { "racines": ["bleu", "jaune", "rouge", "jaune", "vert"] },
+      "documents": [
+        {
+          "id": "carnet",
+          "titre": "Carnet du jardinier",
+          "texte": "14 avril. Les cinq grosses racines du bac d'origine ont encore percé un mur. Je les avais étiquetées de I à V à la plantation : au moins, on sait d'où elles partent.\n\n2 mai. Elles s'emmêlent tellement qu'on ne sait plus laquelle va où. Chacune finit pourtant dans un seul bac à fleurs, tout au fond de la serre.\n\n20 mai. Le nouveau système d'irrigation se règle circuit par circuit, un circuit par racine, dans l'ordre des étiquettes. Pour chaque circuit, il demande la couleur de la fleur que nourrit la racine. Évidemment, plus personne ne sait laquelle nourrit quoi."
+        },
+        {
+          "id": "planning",
+          "titre": "Planning d'arrosage",
+          "texte": "Lundi : bacs bleus\nMardi : bacs jaunes\nMercredi : repos\nJeudi : bacs rouges\nVendredi : bacs verts, puis bleus\n\nNe plus arroser les bacs du fond : avec les racines, ils se débrouillent très bien tout seuls."
+        }
+      ]
     },
     {
       "id": "e1_lumiere",
       "etage": 1,
-      "nom": "Salle de la lumière",
-      "mecanique": "sequence",
+      "nom": "Laboratoire des pigments",
+      "mecanique": "lumiere",
       "parametres": {
-        "boutons": { "1": "rouge", "2": "vert", "3": "bleu", "4": "jaune", "5": "violet" },
-        "etapes": [["violet", "bleu", "jaune", "rouge", "vert"]]
+        "boutons": { "1": "rouge", "2": "vert", "3": "bleu", "4": "jaune" },
+        "etapes": [["rouge", "vert", "jaune", "jaune", "rouge"]],
+        "lumieres": { "6": "rouge", "7": "vert", "8": "bleu" },
+        "melange": true
       },
-      "documents": []
+      "indices": {
+        "echantillons": [
+          ["rouge", "bleu"],
+          ["vert", "bleu"],
+          ["rouge", "vert", "bleu"],
+          ["rouge", "vert"],
+          ["rouge"]
+        ],
+        "nuancier": ["bleu", "rouge", "jaune", "vert", "bleu"]
+      },
+      "documents": [
+        {
+          "id": "notice",
+          "titre": "Notice de la lampe de relevé",
+          "texte": "La lampe de relevé a trois diodes : une rouge, une verte et une bleue. Une fois le terminal allumé, elles se commandent depuis le boîtier : touche 6 pour la rouge, 7 pour la verte, 8 pour la bleue.\n\nChaque touche allume ou éteint sa diode. Les lumières des diodes allumées se mélangent. Il en reste toujours au moins une allumée."
+        },
+        {
+          "id": "protocole",
+          "titre": "Protocole de relevé",
+          "texte": "RELEVÉ DES ÉCHANTILLONS DE PIGMENTS\n\nSous lumière blanche, ces pigments trompent l'œil : n'en tenez aucun compte.\n\nLe relevé se fait sous lumière jaune, et uniquement sous lumière jaune. Notez la couleur que prend chaque pot, du 1 au 5, puis saisissez-les dans cet ordre au terminal.\n\nRappel : le nuancier de l'entrée sert à calibrer les écrans, pas aux relevés."
+        },
+        {
+          "id": "note_service",
+          "titre": "Note de service",
+          "texte": "Rappel du projet en cours : des façades et des toitures dont la couleur renvoie le plus possible la lumière du soleil.\n\nUne surface blanche renvoie presque toute la lumière qu'elle reçoit, alors qu'une surface noire l'absorbe et chauffe. Dans les villes chaudes, peindre les toits en blanc fait baisser la température des bâtiments, et donc la climatisation.\n\nMerci de ne plus laisser la lampe de relevé allumée le week-end."
+        }
+      ]
     },
     {
       "id": "e1_incubateurs",
@@ -59,73 +104,165 @@
         "boutons": { "1": "rouge", "2": "vert", "3": "bleu", "4": "jaune" },
         "etapes": [
           ["rouge", "jaune"],
-          ["bleu", "vert"],
+          ["bleu", "bleu"],
           ["jaune", "bleu"],
-          ["vert", "rouge", "bleu", "jaune"]
+          ["jaune", "rouge"],
+          ["bleu", "jaune"],
+          ["rouge", "jaune", "bleu", "vert", "rouge"]
+        ]
+      },
+      "indices": {
+        "graines": [
+          {
+            "couleur": "jaune",
+            "tige": true,
+            "tachetee": false,
+            "fleur": "rouge",
+            "place": 2
+          },
+          {
+            "couleur": "bleu",
+            "tige": false,
+            "tachetee": false,
+            "fleur": "jaune",
+            "place": 4
+          },
+          { "couleur": "vert", "tige": true, "tachetee": true, "fleur": "bleu", "place": 0 },
+          {
+            "couleur": "rouge",
+            "tige": false,
+            "tachetee": true,
+            "fleur": "vert",
+            "place": 3
+          },
+          {
+            "couleur": "jaune",
+            "tige": false,
+            "tachetee": false,
+            "fleur": "rouge",
+            "place": 1
+          }
         ]
       },
       "documents": [
         {
           "id": "fiche_graines",
-          "titre": "Fiche des graines",
-          "texte": "Texte provisoire : décrit les graines et la couleur par laquelle commencer."
+          "titre": "Fiche des graines (page 1/2)",
+          "texte": "Pour réveiller une graine, il faut envoyer deux couleurs à son incubateur, depuis le terminal.\n\nPREMIÈRE COULEUR\n- graine tachetée : jaune ;\n- sinon, graine avec une tige : rouge ;\n- sinon : bleu.\n\nLa suite est sur la page 2, restée là-haut."
+        },
+        {
+          "id": "fiche_graines_2",
+          "titre": "Fiche des graines (page 2/2)",
+          "texte": "DEUXIÈME COULEUR\nLa couleur de la graine. Exception : les graines vertes réclament du bleu.\n\nORDRE\nLes incubateurs se réveillent dans l'ordre de leur numéro, pas dans l'ordre où ils sont rangés.\n\nCODE FINAL\nQuand les cinq fleurs sont écloses, le système demande leurs couleurs, de la n°1 à la n°5."
+        },
+        {
+          "id": "bon_livraison",
+          "titre": "Bon de livraison",
+          "texte": "Livraison du 3 mai : cinq graines rares, rangées de gauche à droite dans les incubateurs.\n\nPenser à revérifier les numéros des socles : quelqu'un les a encore échangés pendant le nettoyage."
         }
       ]
     },
     {
-      "id": "e2_salle1",
+      "id": "e2_tri",
       "etage": 2,
-      "nom": "Salle 2.1",
-      "mecanique": "factice",
-      "parametres": {},
-      "documents": []
+      "nom": "Salle de tri",
+      "mecanique": "tri",
+      "parametres": {
+        "boutons": { "1": "jaune", "2": "vert", "3": "bleu", "4": "rouge" },
+        "dechets": {
+          "bouteille_plastique": "jaune",
+          "canette": "jaune",
+          "pot_yaourt": "jaune",
+          "journal": "bleu",
+          "carton": "bleu",
+          "bouteille_verre": "vert",
+          "bocal": "vert",
+          "pile": "rouge",
+          "ampoule": "rouge"
+        },
+        "objectif": 12,
+        "delai_ms": 2000,
+        "delai_min_ms": 1000,
+        "pause_ms": 350,
+        "penalite": 12
+      },
+      "indices": {
+        "consignes": {
+          "bouteille_plastique": "jaune",
+          "canette": "jaune",
+          "pot_yaourt": "jaune",
+          "journal": "bleu",
+          "carton": "bleu",
+          "bouteille_verre": "vert",
+          "bocal": "vert",
+          "pile": "rouge",
+          "ampoule": "rouge"
+        }
+      },
+      "documents": [
+        {
+          "id": "mode_emploi",
+          "titre": "Pupitre du tapis de tri",
+          "texte": "DÉMARRAGE : allumer le terminal. Le tapis démarre aussitôt.\n\nChaque déchet doit partir dans le bac de sa consigne, avant de tomber au bout du tapis. Le tapis accélère à mesure que le compteur monte.\n\nÀ la moindre erreur, le compteur repart de zéro. Pour tout reprendre, rallumer le terminal.\n\nQuota journalier : 12 déchets.\n\nLes étiquettes des bacs se sont décollées avec l'humidité. Les consignes sont affichées près de l'entrée."
+        },
+        {
+          "id": "sensibilisation",
+          "titre": "Affiche de sensibilisation",
+          "texte": "LE SAVIEZ-VOUS ?\n\nUne canette en aluminium se recycle sans fin : le métal fondu redevient une canette neuve, sans perdre en qualité.\n\nRecycler l'aluminium demande environ 95 % d'énergie en moins que de le produire à partir du minerai.\n\nUne pile, elle, ne va jamais avec les ordures : les métaux qu'elle contient polluent les sols et l'eau."
+        }
+      ]
     },
     {
-      "id": "e2_salle2",
+      "id": "e2_generateurs",
       "etage": 2,
-      "nom": "Salle 2.2",
-      "mecanique": "factice",
-      "parametres": {},
-      "documents": []
+      "nom": "Salle des générateurs",
+      "mecanique": "generateurs",
+      "parametres": {
+        "couleurs": ["rouge", "vert", "bleu", "jaune"],
+        "manches": 6,
+        "duree_manche_s": 7,
+        "duree_min_s": 4,
+        "cibles": 3,
+        "cibles_max": 5,
+        "inverses": 3
+      },
+      "documents": [
+        {
+          "id": "rapport_panne",
+          "titre": "Rapport de panne",
+          "texte": "Les six générateurs ont sauté pendant l'évacuation. On les relance un par un depuis le terminal, de gauche à droite.\n\nLe voyant du générateur à relancer indique la couleur des circuits à couper au boîtier :\n- voyant fixe : couper tous les circuits de cette couleur ;\n- voyant qui clignote : couper tous les AUTRES circuits.\n\nUn mauvais circuit, ou trop de lenteur, et le générateur redémarre à zéro. Le délai raccourcit à chaque générateur : ne traînez pas."
+        }
+      ]
     },
     {
-      "id": "e2_salle3",
+      "id": "e2_serveurs",
       "etage": 2,
-      "nom": "Salle 2.3",
-      "mecanique": "factice",
-      "parametres": {},
-      "documents": []
-    },
-    {
-      "id": "e3_salle1",
-      "etage": 3,
-      "nom": "Salle 3.1",
-      "mecanique": "factice",
-      "parametres": {},
-      "documents": []
-    },
-    {
-      "id": "e3_salle2",
-      "etage": 3,
-      "nom": "Salle 3.2",
-      "mecanique": "factice",
-      "parametres": {},
-      "documents": []
-    },
-    {
-      "id": "e3_salle3",
-      "etage": 3,
-      "nom": "Salle 3.3",
-      "mecanique": "factice",
-      "parametres": {},
-      "documents": []
+      "nom": "Salle des serveurs",
+      "mecanique": "simon",
+      "parametres": {
+        "boutons": { "1": "rouge", "2": "vert", "3": "bleu", "4": "jaune" },
+        "manches": 5,
+        "longueur_depart": 3,
+        "duree_flash_ms": 500,
+        "pause_ms": 250
+      },
+      "documents": [
+        {
+          "id": "procedure",
+          "titre": "Procédure de redémarrage",
+          "texte": "Les serveurs redémarrent un par un.\n\nRegardez bien le boîtier : il montre une suite de lumières. Reproduisez-la. À chaque serveur relancé, la suite s'allonge d'une couleur."
+        }
+      ]
     },
     {
       "id": "e4_finale",
       "etage": 4,
-      "nom": "Salle finale",
-      "mecanique": "factice",
-      "parametres": {},
+      "nom": "Toit",
+      "mecanique": "sequence",
+      "parametres": {
+        "boutons": { "1": "vert" },
+        "etapes": [["vert"]]
+      },
       "documents": []
     }
   ]

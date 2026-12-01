@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from app.contenu import Contenu, Document, Salle
 from app.main import creer_app
 from app.partie import Partie
+from app.sauvegarde import Sauvegarde
 
 PALETTE = {"rouge": (255, 0, 0), "vert": (0, 200, 0)}
 NOIR, ROUGE, VERT = [0, 0, 0], [255, 0, 0], [0, 200, 0]
@@ -25,6 +26,7 @@ def partie_de_test(horloge) -> Partie:
                 "etapes": [["rouge"], ["vert"]],
             },
             documents=[Document(id="doc", titre="Titre", texte="Texte")],
+            indices={"racines": ["vert", "rouge"]},
         ),
         Salle(id="finale", etage=4, nom="Finale", mecanique="factice"),
     ]
@@ -61,9 +63,17 @@ def test_les_salles_ne_montrent_que_leur_partie_publique(client):
             "etage": 1,
             "nom": "Séquence",
             "documents": [{"id": "doc", "titre": "Titre", "texte": "Texte"}],
+            "indices": {"racines": ["vert", "rouge"]},
         },
-        {"id": "finale", "etage": 4, "nom": "Finale", "documents": []},
+        {"id": "finale", "etage": 4, "nom": "Finale", "documents": [], "indices": {}},
     ]
+
+
+def test_la_palette_est_donnee_au_front(client):
+    assert client.get("/api/couleurs").json() == {
+        "rouge": [255, 0, 0],
+        "vert": [0, 200, 0],
+    }
 
 
 def test_nouvelle_partie(client):
@@ -240,3 +250,83 @@ def test_hors_developpement_les_raccourcis_de_test_sont_ignores(client_expo):
         # L'énigme est toujours en cours : l'appui réussit sa première étape
         assert boitier.receive_json()["type"] == "clignoter"
         assert client_expo.get("/api/partie").json()["salles_resolues"] == []
+
+
+def test_les_codes_de_triche_en_developpement(client):
+    assert client.get("/api/triche").json() == {"actif": True}
+    client.post("/api/partie")
+
+    etat = client.post("/api/triche/ouvrir/4").json()
+    assert etat["salles_resolues"] == ["e1_seq"]
+    assert 4 in etat["etages_ouverts"]
+
+    assert client.post("/api/triche/temps").status_code == 200
+    assert client.post("/api/triche/resoudre/finale").json()["statut"] == "gagnee"
+    assert client.post("/api/triche/resoudre/inconnue").status_code == 404
+
+
+def test_hors_developpement_les_codes_de_triche_n_existent_pas(client_expo):
+    client_expo.post("/api/partie")
+    assert client_expo.get("/api/triche").status_code == 404
+    # La route n'existe pas (405 : seule la page du jeu répond en GET à cette adresse)
+    assert client_expo.post("/api/triche/resoudre/e1_seq").status_code in (404, 405)
+    assert client_expo.get("/api/partie").json()["salles_resolues"] == []
+
+
+# --- Jeu compilé, pour l'exposition ---
+
+
+@pytest.fixture
+def front_compile(tmp_path):
+    """Un faux front compilé : la page du jeu et un fichier JavaScript."""
+    (tmp_path / "index.html").write_text("<app-root></app-root>", encoding="utf-8")
+    (tmp_path / "main.js").write_text("console.log('jeu')", encoding="utf-8")
+    return tmp_path
+
+
+def test_le_back_sert_le_jeu_compile(horloge, front_compile):
+    app = creer_app(partie_de_test(horloge), dossier_front=front_compile)
+    with TestClient(app) as client:
+        assert "app-root" in client.get("/").text
+        assert "console.log" in client.get("/main.js").text
+        # Une adresse du routeur d'Angular renvoie la page du jeu
+        assert "app-root" in client.get("/jeu").text
+
+
+def test_une_route_d_api_inconnue_reste_une_erreur(horloge, front_compile):
+    app = creer_app(partie_de_test(horloge), dossier_front=front_compile)
+    with TestClient(app) as client:
+        assert client.get("/api/inconnue").status_code == 404
+
+
+def test_sans_jeu_compile_le_back_le_signale(horloge, tmp_path):
+    app = creer_app(partie_de_test(horloge), dossier_front=tmp_path)
+    with TestClient(app) as client:
+        reponse = client.get("/")
+        assert reponse.status_code == 404
+        assert "npm run build" in reponse.json()["detail"]
+
+
+# --- Sauvegarde ---
+
+
+def test_la_partie_est_reprise_apres_un_redemarrage_du_back(horloge, tmp_path):
+    base = tmp_path / "escape.db"
+    app = creer_app(partie_de_test(horloge), sauvegarde=Sauvegarde(base), mode_dev=True)
+    with TestClient(app) as client:
+        client.post("/api/partie")
+        client.post("/api/partie/salles/e1_seq/enigme")
+        with client.websocket_connect("/ws/boitier") as boitier:
+            boitier.receive_json()
+            boitier.send_json({"type": "test", "action": "resoudre"})
+            boitier.send_json({"type": "test", "action": "resoudre"})
+            assert boitier.receive_json()["type"] == "erreur"  # plus d'énigme en cours
+        avant = client.get("/api/partie").json()
+
+    # Redémarrage : nouvelle partie vide, même base
+    app = creer_app(partie_de_test(horloge), sauvegarde=Sauvegarde(base))
+    with TestClient(app) as client:
+        apres = client.get("/api/partie").json()
+
+    assert apres == avant
+    assert apres["salles_resolues"] == ["e1_seq"]

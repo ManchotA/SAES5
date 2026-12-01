@@ -57,7 +57,21 @@ def test_la_partie_publique_cache_la_mecanique_et_ses_parametres():
         "etage": 1,
         "nom": "e1_a",
         "documents": [doc],
+        "indices": {},
     }
+
+
+def test_les_indices_sont_publics():
+    indices = {"racines": ["jaune", "rouge"]}
+    salles = lire_contenu(
+        contenu(salle_json("e1_a", 1, indices=indices), FINALE)
+    ).salles
+    assert salles["e1_a"].partie_publique()["indices"] == indices
+
+
+def test_des_indices_qui_ne_sont_pas_un_objet():
+    with pytest.raises(ContenuInvalide, match="indices"):
+        lire_contenu(contenu(salle_json("e1_a", 1, indices=["x"]), FINALE))
 
 
 def test_la_salle_tuto_est_a_l_etage_0():

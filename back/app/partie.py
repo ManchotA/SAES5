@@ -7,6 +7,7 @@ et les commandes de LEDs, que le serveur récupère après chaque action
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 
@@ -22,6 +23,19 @@ class Statut(StrEnum):
     EN_COURS = "en_cours"
     GAGNEE = "gagnee"
     PERDUE = "perdue"
+
+
+@dataclass
+class Instantane:
+    """Photo d'une partie, pour la sauvegarder et la reprendre (voir app/sauvegarde.py)."""
+
+    statut: str
+    debut: datetime | None
+    fin_a: datetime | None
+    terminee_a: datetime | None
+    salles_resolues: list[str]
+    tentatives: dict[str, int]
+    enigme_en_cours: str | None
 
 
 class ErreurPartie(Exception):
@@ -55,9 +69,13 @@ class Partie:
         self.horloge = horloge
         self.duree = duree
         self.statut = Statut.AUCUNE
+        self.debut: datetime | None = None
         self.fin_a: datetime | None = None
+        self.terminee_a: datetime | None = None
         self.salles_resolues: list[str] = []
+        self.tentatives: dict[str, int] = {}  # nombre de lancements de chaque énigme
         self.enigme_en_cours: str | None = None
+        self.generation = 0  # augmente à chaque nouvelle partie (sert à la sauvegarde)
         self._mecanique: Mecanique | None = None
         self._evenements: list[dict] = []
         self._commandes: list[Commande] = []
@@ -66,10 +84,13 @@ class Partie:
 
     def nouvelle(self) -> None:
         """Démarre une nouvelle partie, en effaçant celle en cours s'il y en a une."""
-        debut = self.horloge().replace(microsecond=0)
+        self.debut = self.horloge().replace(microsecond=0)
         self.statut = Statut.EN_COURS
-        self.fin_a = debut + self.duree
+        self.fin_a = self.debut + self.duree
+        self.terminee_a = None
         self.salles_resolues = []
+        self.tentatives = {}
+        self.generation += 1
         self._arreter_enigme()
         self._commandes.append(EteindreTout())
 
@@ -86,10 +107,8 @@ class Partie:
             raise ActionImpossible(f"L'étage {salle.etage} n'est pas encore ouvert.")
         if salle_id in self.salles_resolues:
             raise ActionImpossible(f"La salle {salle_id} est déjà résolue.")
-        self.enigme_en_cours = salle_id
-        self._mecanique = MECANIQUES[salle.mecanique](salle.parametres, self.couleurs)
-        self._commandes.append(EteindreTout())
-        self._commandes.extend(self._mecanique.demarrer())
+        self.tentatives[salle_id] = self.tentatives.get(salle_id, 0) + 1
+        self._demarrer_enigme(salle)
 
     def annuler_enigme(self, salle_id: str) -> None:
         """Le joueur quitte la salle sans résoudre l'énigme. Sans effet si elle n'est pas en cours."""
@@ -141,6 +160,37 @@ class Partie:
         self._commandes.append(EteindreTout())
         self._terminer(Statut.PERDUE)
 
+    # --- Codes de triche, en développement seulement (routes /api/triche) ---
+
+    def tricher_resoudre(self, salle_id: str) -> None:
+        """Résout une salle sans la jouer, même si son étage n'est pas encore ouvert."""
+        self.verifier_temps()
+        self._salle(salle_id)
+        self._exiger_partie_en_cours()
+        if salle_id in self.salles_resolues:
+            return
+        if self.enigme_en_cours is not None:
+            self._commandes.append(EteindreTout())
+        self._resoudre(salle_id)
+
+    def tricher_ouvrir(self, etage: int) -> None:
+        """Ouvre un étage en résolvant toutes les salles des étages du dessous."""
+        self.verifier_temps()
+        self._exiger_partie_en_cours()
+        for salle in self.salles.values():
+            if salle.etage < etage and salle.id not in self.salles_resolues:
+                self.tricher_resoudre(salle.id)
+
+    def tricher_temps(self) -> None:
+        """Remet le chrono au temps de départ."""
+        self.verifier_temps()
+        self._exiger_partie_en_cours()
+        self.fin_a = self.horloge().replace(microsecond=0) + self.duree
+
+    def _exiger_partie_en_cours(self) -> None:
+        if self.statut != Statut.EN_COURS:
+            raise ActionImpossible("Aucune partie en cours.")
+
     # --- Lecture de l'état ---
 
     def etages_ouverts(self) -> list[int]:
@@ -180,7 +230,55 @@ class Partie:
         commandes, self._commandes = self._commandes, []
         return commandes
 
+    # --- Sauvegarde ---
+
+    def instantane(self) -> Instantane:
+        """Ce qu'il faut garder pour reprendre la partie après un redémarrage du back."""
+        return Instantane(
+            statut=self.statut.value,
+            debut=self.debut,
+            fin_a=self.fin_a,
+            terminee_a=self.terminee_a,
+            salles_resolues=list(self.salles_resolues),
+            tentatives=dict(self.tentatives),
+            enigme_en_cours=self.enigme_en_cours,
+        )
+
+    def restaurer(self, instantane: Instantane) -> None:
+        """Reprend une partie sauvegardée. L'énigme en cours repart du début.
+
+        Les salles qui n'existent plus dans le contenu sont ignorées.
+        """
+        self.statut = Statut(instantane.statut)
+        self.debut = instantane.debut
+        self.fin_a = instantane.fin_a
+        self.terminee_a = instantane.terminee_a
+        self.salles_resolues = [
+            s for s in instantane.salles_resolues if s in self.salles
+        ]
+        self.tentatives = {
+            s: n for s, n in instantane.tentatives.items() if s in self.salles
+        }
+        self.generation += 1
+        self._arreter_enigme()
+        self._commandes.append(EteindreTout())
+        salle_id = instantane.enigme_en_cours
+        if (
+            self.statut == Statut.EN_COURS
+            and salle_id in self.salles
+            and salle_id not in self.salles_resolues
+        ):
+            self._demarrer_enigme(self.salles[salle_id])
+
     # --- Interne ---
+
+    def _demarrer_enigme(self, salle: Salle) -> None:
+        self.enigme_en_cours = salle.id
+        self._mecanique = MECANIQUES[salle.mecanique](
+            salle.parametres, self.couleurs, self.horloge
+        )
+        self._commandes.append(EteindreTout())
+        self._commandes.extend(self._mecanique.demarrer())
 
     def _traiter(self, evenement: Callable[[Mecanique], Reponse]) -> str | None:
         mecanique = self._mecanique
@@ -204,6 +302,7 @@ class Partie:
 
     def _terminer(self, statut: Statut) -> None:
         self.statut = statut
+        self.terminee_a = self.horloge()
         self._arreter_enigme()
         self._evenements.append({"type": "partie_terminee"})
 

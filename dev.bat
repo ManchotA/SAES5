@@ -19,7 +19,7 @@ if not exist back\.venv\Scripts\python.exe (
 rem Back : serveur FastAPI sur le port 8000, relancé automatiquement à chaque modification
 rem du code ou de content\salles.json
 if exist back\app\main.py (
-    start "Back - port 8000" /d back cmd /k .venv\Scripts\python.exe -m uvicorn app.main:app --port 8000 --reload --reload-dir app --reload-dir ..\content --reload-include *.json
+    start "Back - port 8000" /d back cmd /k .venv\Scripts\python.exe -m uvicorn app.main:creer_app --factory --port 8000 --reload --reload-dir app --reload-dir ..\content --reload-include *.json
     echo Back lancé sur http://localhost:8000
 ) else (
     echo Le back n'a pas encore de serveur : il sera lancé ici dès que back\app\main.py existera.

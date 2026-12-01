@@ -11,8 +11,12 @@ ne donne aucun retour : sinon on pourrait trouver la solution en essayant les to
 une par une.
 """
 
-from app.boitier import NB_BOUTONS, VERT, Allumer, Clignoter, Couleur
+from collections.abc import Callable
+from datetime import datetime
+
+from app.boitier import VERT, Allumer, Clignoter, Couleur
 from app.mecaniques.base import Mecanique, Reponse
+from app.mecaniques.outils import verifier_boutons
 
 RECOMMENCER = ("etape", "tout")
 RECOMMENCER_DEFAUT = "etape"
@@ -20,8 +24,13 @@ DUREE_ETAPE_REUSSIE = 400
 
 
 class MecaniqueSequence(Mecanique):
-    def __init__(self, parametres: dict, couleurs: dict[str, Couleur]) -> None:
-        super().__init__(parametres, couleurs)
+    def __init__(
+        self,
+        parametres: dict,
+        couleurs: dict[str, Couleur],
+        horloge: Callable[[], datetime] = datetime.now,
+    ) -> None:
+        super().__init__(parametres, couleurs, horloge)
         self.boutons = {int(b): c for b, c in parametres["boutons"].items()}
         self.etapes: list[list[str]] = parametres["etapes"]
         erreur = parametres.get("erreur", {})
@@ -35,15 +44,7 @@ class MecaniqueSequence(Mecanique):
         cls, parametres: dict, couleurs: dict[str, Couleur]
     ) -> None:
         boutons = parametres.get("boutons")
-        if not isinstance(boutons, dict) or not boutons:
-            raise ValueError(
-                "« boutons » doit associer au moins un bouton à une couleur."
-            )
-        for bouton, couleur in boutons.items():
-            if not bouton.isdigit() or not 1 <= int(bouton) <= NB_BOUTONS:
-                raise ValueError(f"bouton « {bouton} » invalide, de 1 à {NB_BOUTONS}.")
-            if not isinstance(couleur, str) or couleur not in couleurs:
-                raise ValueError(f"couleur « {couleur} » absente de la palette.")
+        verifier_boutons(boutons, couleurs, "boutons")
 
         etapes = parametres.get("etapes")
         if (

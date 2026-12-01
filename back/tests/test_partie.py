@@ -6,7 +6,7 @@ import pytest
 from app.boitier import Allumer, EteindreTout
 from app.contenu import Contenu, Salle
 from app.mecaniques import MECANIQUES, Mecanique, Reponse
-from app.partie import ActionImpossible, Partie, SalleInconnue
+from app.partie import DUREE_PARTIE, ActionImpossible, Partie, SalleInconnue, Statut
 
 PALETTE = {"rouge": (255, 0, 0), "vert": (0, 200, 0)}
 
@@ -368,6 +368,59 @@ def test_le_tic_est_transmis_a_l_enigme_en_cours(monkeypatch, horloge):
     assert partie.etat()["salles_resolues"] == ["chrono"]
 
 
+def test_les_enigmes_chronometrees_suivent_l_horloge_de_la_partie(horloge):
+    simon = Salle(
+        id="simon",
+        etage=1,
+        nom="Simon",
+        mecanique="simon",
+        parametres={"boutons": {"1": "rouge", "2": "vert"}, "longueur_depart": 1},
+    )
+    partie = partie_de(horloge, simon)
+    partie.lancer_enigme("simon")
+    assert partie.etat()["enigme_etat"]["phase"] == "demonstration"
+
+    horloge.avancer(seconds=3)
+    partie.tic()
+
+    assert partie.etat()["enigme_etat"]["phase"] == "saisie"
+
+
+# --- Tentatives et reprise ---
+
+
+def test_chaque_lancement_compte_une_tentative(partie):
+    partie.lancer_enigme("e1_a")
+    partie.lancer_enigme("e1_b")
+    partie.lancer_enigme("e1_a")
+    assert partie.tentatives == {"e1_a": 2, "e1_b": 1}
+
+
+def test_une_nouvelle_partie_remet_les_tentatives_a_zero(partie):
+    partie.lancer_enigme("e1_a")
+    partie.nouvelle()
+    assert partie.tentatives == {}
+
+
+def test_la_fin_de_partie_est_datee(partie, horloge):
+    horloge.avancer(minutes=7)
+    partie.declarer_defaite()
+    assert partie.terminee_a == partie.debut.replace(minute=7)
+
+
+def test_restaurer_une_partie_depuis_son_instantane(contenu, horloge, partie):
+    resoudre(partie, "e1_a")
+    partie.lancer_enigme("e1_b")
+    instantane = partie.instantane()
+
+    reprise = Partie(contenu, horloge)
+    reprise.restaurer(instantane)
+
+    assert reprise.etat() == partie.etat()
+    assert reprise.generation == 1
+    assert reprise.prendre_commandes()[0] == EteindreTout()
+
+
 # --- Outils de test du simulateur ---
 
 
@@ -390,3 +443,52 @@ def test_declarer_la_defaite(partie):
     assert partie.prendre_evenements() == [{"type": "partie_terminee"}]
     with pytest.raises(ActionImpossible):
         partie.declarer_defaite()
+
+
+# --- Codes de triche ---
+
+
+def test_tricher_resout_une_salle_meme_d_un_etage_ferme(partie):
+    partie.tricher_resoudre("e2_a")
+    assert partie.salles_resolues == ["e2_a"]
+    assert partie.prendre_evenements()[-1] == {
+        "type": "enigme_resolue",
+        "salle": "e2_a",
+    }
+
+
+def test_tricher_sur_une_salle_deja_resolue_ne_fait_rien(partie):
+    partie.tricher_resoudre("e1_a")
+    partie.prendre_evenements()
+    partie.tricher_resoudre("e1_a")
+    assert partie.salles_resolues == ["e1_a"]
+    assert partie.prendre_evenements() == []
+
+
+def test_tricher_arrete_l_enigme_en_cours(partie):
+    partie.lancer_enigme("e1_a")
+    partie.tricher_resoudre("e1_b")
+    assert partie.enigme_en_cours is None
+
+
+def test_tricher_ouvre_un_etage(partie):
+    partie.tricher_ouvrir(3)
+    assert sorted(partie.salles_resolues) == ["e1_a", "e1_b", "e2_a"]
+    assert 3 in partie.etages_ouverts()
+
+
+def test_tricher_sur_la_finale_gagne_la_partie(partie):
+    partie.tricher_resoudre("finale")
+    assert partie.statut == Statut.GAGNEE
+
+
+def test_tricher_remet_le_chrono_au_depart(partie, horloge):
+    horloge.avancer(minutes=30)
+    partie.tricher_temps()
+    assert partie.fin_a == horloge() + DUREE_PARTIE
+
+
+def test_tricher_sans_partie_en_cours_est_refuse(contenu, horloge):
+    partie = Partie(contenu, horloge)
+    with pytest.raises(ActionImpossible):
+        partie.tricher_temps()

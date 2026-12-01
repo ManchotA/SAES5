@@ -35,18 +35,24 @@ class Salle:
     mecanique: str
     parametres: dict = field(default_factory=dict)
     documents: list[Document] = field(default_factory=list)
+    indices: dict = field(default_factory=dict)
 
     @property
     def est_finale(self) -> bool:
         return self.etage == ETAGE_FINAL
 
     def partie_publique(self) -> dict:
-        """Ce que le front a le droit de voir : jamais la mécanique ni ses paramètres."""
+        """Ce que le front a le droit de voir : jamais la mécanique ni ses paramètres.
+
+        Les indices décrivent ce que le front dessine dans la salle pour que le joueur
+        trouve la solution (où mènent les racines, l'aspect des graines…).
+        """
         return {
             "id": self.id,
             "etage": self.etage,
             "nom": self.nom,
             "documents": [vars(doc) for doc in self.documents],
+            "indices": self.indices,
         }
 
 
@@ -117,6 +123,7 @@ def _lire_salle(brute: object, couleurs: dict[str, Couleur]) -> Salle:
                 Document(id=doc["id"], titre=doc["titre"], texte=doc["texte"])
                 for doc in brute.get("documents", [])
             ],
+            indices=brute.get("indices", {}),
         )
     except (KeyError, TypeError, AttributeError) as erreur:
         raise ContenuInvalide(
@@ -135,6 +142,8 @@ def _lire_salle(brute: object, couleurs: dict[str, Couleur]) -> Salle:
         )
     if not isinstance(salle.parametres, dict):
         raise ContenuInvalide(f"Salle {salle.id} : « parametres » doit être un objet.")
+    if not isinstance(salle.indices, dict):
+        raise ContenuInvalide(f"Salle {salle.id} : « indices » doit être un objet.")
     try:
         mecanique.verifier_parametres(salle.parametres, couleurs)
     except (TypeError, ValueError) as erreur:

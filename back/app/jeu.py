@@ -3,7 +3,8 @@
 Toute action qui touche la partie passe par Jeu.executer : elle prend le verrou, puis
 envoie au boîtier les LEDs à changer et aux écrans les événements survenus, avec l'état
 complet de la partie (docs/contrats.md, §3 et §6). Chaque envoi a un délai maximum,
-pour que le verrou soit toujours libéré.
+pour que le verrou soit toujours libéré. Si une sauvegarde est branchée, la partie y est
+enregistrée après chaque changement.
 """
 
 import asyncio
@@ -12,16 +13,22 @@ from collections.abc import Callable
 
 from app.boitier import DELAI_ENVOI, ERREURS_ENVOI, Boitier
 from app.partie import Partie
+from app.sauvegarde import Sauvegarde
 
 journal = logging.getLogger(__name__)
 
 
 class Jeu:
     def __init__(
-        self, partie: Partie, boitier: Boitier, outils_de_test: bool = False
+        self,
+        partie: Partie,
+        boitier: Boitier,
+        outils_de_test: bool = False,
+        sauvegarde: Sauvegarde | None = None,
     ) -> None:
         self.partie = partie
         self.boitier = boitier
+        self.sauvegarde = sauvegarde
         self.verrou = asyncio.Lock()
         self.ecrans: set = set()
         # Raccourcis du simulateur (« résoudre », « perdre ») : seulement en développement
@@ -80,6 +87,8 @@ class Jeu:
 
     async def _publier(self, autres_evenements: list[dict] | None = None) -> dict:
         etat = self.partie.etat()
+        if self.sauvegarde is not None:
+            self.sauvegarde.enregistrer(self.partie)
         await self.boitier.appliquer(self.partie.prendre_commandes())
         for evenement in [
             *self.partie.prendre_evenements(),
