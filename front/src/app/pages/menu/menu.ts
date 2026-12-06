@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { PartieService } from '../../services/partie.service';
 import { ParametresService } from '../../services/parametres.service';
+import { BoitierService } from '../../services/boitier.service';
 
 @Component({
   selector: 'app-menu',
@@ -31,6 +32,22 @@ import { ParametresService } from '../../services/parametres.service';
             Afficher le chrono
           </label>
           <button (click)="pleinEcran()">Plein écran</button>
+          <button (click)="boitier.basculer()" [disabled]="!boitier.supporte">
+            {{ boitier.consoleConnectee() ? 'Console connectée (déconnecter)' : 'Connecter la console' }}
+          </button>
+          @if (!boitier.supporte) {
+            <p class="astuce">Console indisponible : utilise Chrome ou Edge.</p>
+          }
+          @if (boitier.erreur()) { <p class="erreur">{{ boitier.erreur() }}</p> }
+          @if (boitier.consoleConnectee()) {
+            <button (click)="boitier.envoyerProgramme()" [disabled]="boitier.occupe()">
+              {{ boitier.occupe() ? 'Envoi en cours…' : 'Envoyer le programme sur la console' }}
+            </button>
+            <p class="astuce">
+              {{ boitier.occupe() ? 'La console redémarre, patiente quelques secondes.'
+                 : boitier.programmeActif() ? 'Programme actif.' : 'Programme absent ou arrêté : envoie-le.' }}
+            </p>
+          }
           <button (click)="parametresOuverts.set(false)">Retour</button>
         </section>
       }
@@ -45,12 +62,14 @@ import { ParametresService } from '../../services/parametres.service';
     button:disabled { background: #555; cursor: not-allowed; }
     .parametres { display: flex; flex-direction: column; gap: 1rem; align-items: center; }
     .erreur { color: #f66; }
+    .astuce { color: #bbb; font-size: .9rem; margin: 0; }
   `],
 })
 export class MenuComponent {
   private router = inject(Router);
   private partie = inject(PartieService);
   protected params = inject(ParametresService);
+  protected boitier = inject(BoitierService);
 
   protected erreur = signal('');
   protected parametresOuverts = signal(false);

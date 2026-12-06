@@ -72,6 +72,7 @@ Le front appelle le back seulement si l'action **change l'état de la partie** o
 | GET | `/api/partie` | État de la partie en cours. |
 | POST | `/api/partie/salles/{id}/enigme` | Le joueur appuie sur E devant le panneau : le back lance l'énigme et allume les LEDs. Si une autre énigme était en cours, elle est remplacée. |
 | DELETE | `/api/partie/salles/{id}/enigme` | Le joueur quitte la salle sans avoir résolu l'énigme : le back l'annule et éteint les LEDs. |
+| GET | `/api/boitier/app.py` | Programme MicroPython de la vraie console, en texte brut (`boitier/app.py`). Le front l'envoie sur la console par USB. `404` s'il manque. |
 
 Il n'y a qu'une partie à la fois (un seul PC, un seul joueur), d'où `partie` au singulier et sans identifiant.
 
@@ -144,7 +145,7 @@ Comme chaque message porte l'état complet, le front n'a rien à déduire : par 
 ## 5. Boîtier
 
 - Le back parle au boîtier en termes d'**intentions** (« allumer la LED 3 en rouge », « le bouton 5 a été pressé »), jamais en messages bruts.
-- Pour l'instant, le boîtier est **simulé** : le dossier `simulateur/`, servi par le back sur `/simulateur`. Le format d'échange du vrai boîtier sera branché plus tard sur les mêmes intentions.
+- Le boîtier est **simulé** par le dossier `simulateur/`, servi par le back sur `/simulateur`. La **vraie console** USB parle au back de la même façon (voir « Vraie console » plus bas), donc le back ne voit aucune différence.
 - Le simulateur existe sous deux formes, avec le même code :
   - une **page seule**, `/simulateur` ;
   - un **boîtier virtuel dans le jeu** : `front/src/index.html` charge `/simulateur/widget.js`, qui ajoute une icône en haut à droite. Un clic déplie le boîtier par-dessus le jeu. Il sert aussi de **secours à l'exposition** si le vrai boîtier tombe en panne.
@@ -168,6 +169,23 @@ Messages du boîtier vers le back :
 | `{ "type": "test", "action": "resoudre" }` | Outil de test : résout l'énigme en cours sans la jouer. |
 | `{ "type": "test", "action": "perdre" }` | Outil de test : termine la partie comme si le temps était écoulé. |
 
+### Vraie console (USB)
+
+- La console se branche en USB et se pilote depuis le navigateur (Web Serial : Chrome ou Edge, page en `https` ou sur `localhost`). Le service du front `BoitierService` joue le même rôle que le simulateur : il se connecte à `/ws/boitier`, reçoit `leds` et `clignoter`, envoie `appui`.
+- Son programme est `boitier/app.py`. Le back le sert sur `GET /api/boitier/app.py` ; le front l'envoie sur la console (bouton dans les paramètres du menu), qui redémarre dessus. Pendant ce redémarrage, le lien avec le back reste ouvert (pas de `boitier_deconnecte`), et le front renvoie ensuite l'état des LEDs.
+- Le front écrit sur le port série des lignes de texte ASCII, terminées par `\n`. Les couleurs sont en hexadécimal `RRGGBB`.
+
+| Ligne | Rôle |
+|---|---|
+| `L c1 c2 … c10` | État complet des 10 LEDs (message `leds`). |
+| `F bouton couleur ms` | La LED brille dans cette couleur puis revient à son état (message `clignoter`). |
+| `X` | Éteint toutes les LEDs. |
+| `?` | La console répond `ok` : le programme tourne. |
+
+Une ligne invalide est ignorée et signalée par `err: ...` sur le port série.
+
+- La console se comporte aussi en **clavier USB** : K1 à K9 envoient les touches 1 à 9, K10 la touche 0 (le bouton MENU n'envoie rien). Le front lit la position physique de la touche (`event.code`, de `Digit1` à `Digit0`, pour que ça marche aussi sur un clavier AZERTY), ignore la répétition automatique, et envoie `appui` au back.
+
 ---
 
 ## 6. Règles internes du back
@@ -182,4 +200,3 @@ Messages du boîtier vers le back :
 ## À définir plus tard
 
 - Les mécaniques des étages 2 et 3, et la façon de générer les énigmes (dépend du GD).
-- Le format d'échange du vrai boîtier.

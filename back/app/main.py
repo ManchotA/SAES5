@@ -17,7 +17,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.boitier import Boitier
@@ -26,6 +26,7 @@ from app.jeu import Jeu
 from app.partie import DUREE_PARTIE, ErreurPartie, Partie, SalleInconnue
 
 DOSSIER_SIMULATEUR = Path(__file__).resolve().parents[2] / "simulateur"
+DOSSIER_BOITIER = Path(__file__).resolve().parents[2] / "boitier"  # programme de la vraie console
 INTERVALLE_TIMER = 0.2  # secondes entre deux vérifications du temps
 
 
@@ -38,6 +39,7 @@ def creer_app(
     partie: Partie | None = None,
     intervalle_timer: float = INTERVALLE_TIMER,
     mode_dev: bool | None = None,
+    dossier_boitier: Path = DOSSIER_BOITIER,
 ) -> FastAPI:
     """Construit le serveur. Les tests passent leur propre partie (fausse horloge…)."""
     if partie is None:
@@ -85,6 +87,17 @@ def creer_app(
     @app.delete("/api/partie/salles/{salle_id}/enigme")
     async def annuler_enigme(salle_id: str) -> dict:
         return await jeu.executer(lambda: partie.annuler_enigme(salle_id))
+
+    @app.get("/api/boitier/app.py", response_class=PlainTextResponse)
+    async def programme_boitier():
+        """Programme MicroPython à installer sur la vraie console (le front l'envoie par USB)."""
+        fichier = dossier_boitier / "app.py"
+        if not fichier.is_file():
+            return JSONResponse(
+                status_code=404,
+                content={"erreur": "Programme du boîtier introuvable."},
+            )
+        return fichier.read_text(encoding="utf-8")
 
     # --- WebSockets (contrat §3 et §5) ---
 

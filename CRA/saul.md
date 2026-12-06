@@ -30,3 +30,11 @@ J'ai commencé à étudier comment faire en sorte que le microcontrôleur et l'o
 - mettre la logique uniquement sur le microcontrôleur et il renvoie à la fin si l'énigme est un succès ou non.
 - mettre la logique uniquement sur le pc et le pc envoie sur le microcontrôleur les leds à allumer.\
 Pour l'instant je ne sais pas encore lequel choisir, ou peut-être les mixer. je verrais.
+
+## Semaine du 16/11 au 22/11
+
+Organisation de la rencontre avec notre référent : Ayoub KARINE. La réunion a eu lieu en visio dans la semaaine et c'est bien passé, la prochaine est organisé le 11 décembre et on doit surtout avancer sur le microcontroleur, je devrais le finir en grande partie la semaine prochaine.
+
+## Semaine du 16/11 au 22/11
+
+J'ai quasiment fini l'intégration du microcontroleur, on peut se connecter à celui ci, lui envoyer des chaines de char pour changer ses leds et l'appui sur l'une de ses touches correspond à un appui sur une touche du clavier. La liaison est donc fonctionnelle, il ne reste plus qu'un peu de peaufinage et tout sera bon.

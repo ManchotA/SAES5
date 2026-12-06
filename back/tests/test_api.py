@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.contenu import Contenu, Document, Salle
-from app.main import creer_app
+from app.main import DOSSIER_BOITIER, creer_app
 from app.partie import Partie
 
 PALETTE = {"rouge": (255, 0, 0), "vert": (0, 200, 0)}
@@ -103,6 +103,39 @@ def test_action_impossible(client):
     reponse = client.post("/api/partie/salles/finale/enigme")
     assert reponse.status_code == 409
     assert "erreur" in reponse.json()
+
+
+def test_le_programme_du_boitier_est_servi_en_texte(horloge, tmp_path):
+    (tmp_path / "app.py").write_text("print('ok')\n", encoding="utf-8")
+    app = creer_app(
+        partie_de_test(horloge),
+        intervalle_timer=0.05,
+        mode_dev=True,
+        dossier_boitier=tmp_path,
+    )
+    with TestClient(app) as client:
+        reponse = client.get("/api/boitier/app.py")
+    assert reponse.status_code == 200
+    assert reponse.headers["content-type"].startswith("text/plain")
+    assert reponse.text == "print('ok')\n"
+
+
+def test_programme_du_boitier_introuvable(horloge, tmp_path):
+    app = creer_app(
+        partie_de_test(horloge),
+        intervalle_timer=0.05,
+        mode_dev=True,
+        dossier_boitier=tmp_path,  # dossier vide
+    )
+    with TestClient(app) as client:
+        reponse = client.get("/api/boitier/app.py")
+    assert reponse.status_code == 404
+    assert "erreur" in reponse.json()
+
+
+def test_le_programme_du_boitier_du_depot_est_du_python_valide():
+    source = (DOSSIER_BOITIER / "app.py").read_text(encoding="utf-8")
+    compile(source, "app.py", "exec")  # attrape une faute de syntaxe avant l'exposition
 
 
 # --- WebSockets : partie jouée avec le simulateur ---
