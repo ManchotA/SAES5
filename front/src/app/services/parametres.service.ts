@@ -3,10 +3,9 @@ import { Injectable, signal } from '@angular/core';
 export interface Parametres {
   volume: number;          // 0 à 100
   afficherChrono: boolean;
-  langue: 'fr' | 'en';
 }
 
-const DEFAUT: Parametres = { volume: 70, afficherChrono: true, langue: 'fr' };
+const DEFAUT: Parametres = { volume: 70, afficherChrono: true };
 const CLE = 'sae5.parametres';
 
 @Injectable({ providedIn: 'root' })

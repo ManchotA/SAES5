@@ -88,8 +88,7 @@ export class Triche {
       this.panneau?.setVisible(false);
     };
     const destination = DESTINATIONS.indexOf(lettre);
-    if (lettre === 'ESCAPE') fermer();
-    else if (lettre === 'R' && this.contexte.salle) this.appeler(`resoudre/${this.contexte.salle}`);
+    if (lettre === 'R' && this.contexte.salle) this.appeler(`resoudre/${this.contexte.salle}`);
     else if (lettre === 'O') this.appeler(`ouvrir/${this.etageSuivant()}`);
     else if (lettre === 'T') this.appeler('temps');
     else if (lettre === 'L') this.contexte.basculerLumiere();

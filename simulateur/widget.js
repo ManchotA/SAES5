@@ -67,8 +67,9 @@ document.addEventListener('keydown', (e) => {
     visible = !visible;
     ecrireMemoire(visible);
     appliquerVisibilite();
-  } else if (e.key === 'Escape') {
+  } else if (e.key === 'Escape' && widget.classList.contains('ouvert')) {
     ouvrir(false);
+    e.stopPropagation(); // Échap a servi à replier le boîtier : le jeu ne doit pas le voir
   }
 });
 

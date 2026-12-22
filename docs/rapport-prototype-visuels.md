@@ -18,7 +18,7 @@ Tout est toujours dessiné en code, avec des formes simples, en pixel art (480×
 ## 1. Comment jouer
 
 1. `dev.bat` à la racine, puis « Nouvelle partie » dans le menu.
-2. Marcher : flèches ou Q / D. Monter et descendre (échelles, escaliers) : flèches haut et bas, ou Z / S. Devant une échelle, la bulle « Échelle » apparaît et E la fait monter ou descendre d'un coup. Interagir : E (ou Entrée). Fermer un document : E ou Échap.
+2. Marcher : flèches ou Q / D. Monter et descendre (échelles, escaliers) : flèches haut et bas, ou Z / S. Devant une échelle, la bulle « Échelle » apparaît et E la fait monter ou descendre d'un coup. Interagir : E (ou Entrée). Fermer un document : E ou Échap. Pendant la partie, Échap ouvre un petit panneau pour revenir au menu ; la partie est gardée et « Continuer » la reprend.
 3. Le boîtier virtuel est l'icône en haut à droite (Ctrl + Maj + S pour l'afficher ou la cacher). Ses touches se jouent au clic ou avec les chiffres 1 à 0.
 4. Dans une salle, il faut explorer à la lampe, lire les documents et trouver les indices. Le terminal allume le boîtier ; E sur le terminal déjà allumé relance l'énigme depuis le début.
 

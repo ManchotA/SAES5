@@ -39,6 +39,7 @@ import {
   planEtage,
 } from './plan';
 import { dessinerPorte, hauteurPorte } from './portes';
+import { Pause } from './pause';
 import { Services, messageErreur, services } from './services';
 import { Terrain } from './terrain';
 import { Triche } from './triche';
@@ -64,6 +65,7 @@ export class SceneEtage extends Phaser.Scene {
   private lecteur!: Lecteur;
   private hud!: Hud;
   private triche!: Triche;
+  private pause!: Pause;
   private voyants: { salle: string; voyant: Phaser.GameObjects.Rectangle }[] = [];
   private voyantVerrou!: Phaser.GameObjects.Rectangle;
   private neons: Lumiere[] = [];
@@ -109,6 +111,10 @@ export class SceneEtage extends Phaser.Scene {
     this.interactifs = new Interactifs(this);
     this.lecteur = new Lecteur(this, this.ecran);
     this.hud = new Hud(this, this.s, this.ecran);
+    this.pause = new Pause(this, this.ecran, this.controles, () => {
+      ecrirePosition({ etage: this.plan.etage, x: this.joueur.x });
+      this.s.retourMenu();
+    });
     this.triche = new Triche(this, this.ecran, this.s, {
       etage: this.plan.etage,
       basculerLumiere: () => this.obscurite.basculer(),
@@ -133,6 +139,7 @@ export class SceneEtage extends Phaser.Scene {
       if (this.controles.interagir() || this.controles.fermer()) this.lecteur.fermer();
       return;
     }
+    if (this.pause.maj()) return;
     const pres = Math.abs(this.joueur.x - this.plan.escalier) < 16;
     const vertical = this.controles.verticalAppuye();
     if (pres && vertical < 0) return this.monter();

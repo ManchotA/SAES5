@@ -16,6 +16,7 @@ import { Lecteur } from './lecteur';
 import { AMBIANCE, Lumiere, Obscurite } from './obscurite';
 import { LARGEUR, versMs } from './outils';
 import { ecrirePosition, emplacement, lirePosition } from './plan';
+import { Pause } from './pause';
 import { dessinerPorte } from './portes';
 import { decorDe } from './salles';
 import {
@@ -56,6 +57,7 @@ export class SceneSalle extends Phaser.Scene {
   private lecteur!: Lecteur;
   private hud!: Hud;
   private triche!: Triche;
+  private pause!: Pause;
   private ecranTerminal!: Phaser.GameObjects.Rectangle;
   private lumiereTerminal!: Lumiere;
   private pollution!: Phaser.GameObjects.Graphics;
@@ -123,6 +125,13 @@ export class SceneSalle extends Phaser.Scene {
     this.interactifs = new Interactifs(this);
     this.lecteur = new Lecteur(this, this.ecran);
     this.hud = new Hud(this, this.s, this.ecran);
+    this.pause = new Pause(this, this.ecran, this.controles, () => {
+      // Comme en sortant de la salle : l'énigme en cours s'arrête et le boîtier s'éteint
+      if (this.enigmeActive()) {
+        this.s.partie.annulerEnigme(this.salleId).catch(() => undefined);
+      }
+      this.s.retourMenu();
+    });
     this.triche = new Triche(this, this.ecran, this.s, {
       salle: salle.id,
       etage: salle.etage,
@@ -200,6 +209,7 @@ export class SceneSalle extends Phaser.Scene {
       if (this.controles.interagir() || this.controles.fermer()) this.lecteur.fermer();
       return;
     }
+    if (this.pause.maj()) return;
     this.joueur.deplacer(this.controles.direction, this.controles.vertical, dt, this.terrain);
     this.ecran.suivre(this.joueur.x, dt);
     this.interactifs.maj(this.joueur.x, this.joueur.y, this.ecran.gauche);

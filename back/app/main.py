@@ -18,7 +18,12 @@ from datetime import timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import (
+    FileResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+)
 from fastapi.staticfiles import StaticFiles
 
 from app.boitier import Boitier
@@ -30,6 +35,7 @@ from app.sauvegarde import CHEMIN_BASE, Sauvegarde
 RACINE = Path(__file__).resolve().parents[2]
 DOSSIER_SIMULATEUR = RACINE / "simulateur"
 DOSSIER_FRONT = RACINE / "front" / "dist" / "front" / "browser"
+DOSSIER_BOITIER = RACINE / "boitier"  # programme de la vraie console
 INTERVALLE_TIMER = 0.05  # secondes entre deux vérifications du temps
 
 
@@ -44,6 +50,7 @@ def creer_app(
     mode_dev: bool | None = None,
     sauvegarde: Sauvegarde | None = None,
     dossier_front: Path = DOSSIER_FRONT,
+    dossier_boitier: Path = DOSSIER_BOITIER,
 ) -> FastAPI:
     """Construit le serveur.
 
@@ -106,6 +113,17 @@ def creer_app(
     @app.delete("/api/partie/salles/{salle_id}/enigme")
     async def annuler_enigme(salle_id: str) -> dict:
         return await jeu.executer(lambda: partie.annuler_enigme(salle_id))
+
+    @app.get("/api/boitier/app.py", response_class=PlainTextResponse)
+    async def programme_boitier():
+        """Programme MicroPython à installer sur la vraie console (le front l'envoie par USB)."""
+        fichier = dossier_boitier / "app.py"
+        if not fichier.is_file():
+            return JSONResponse(
+                status_code=404,
+                content={"erreur": "Programme du boîtier introuvable."},
+            )
+        return fichier.read_text(encoding="utf-8")
 
     # --- Codes de triche (contrat §2), seulement en développement ---
 
